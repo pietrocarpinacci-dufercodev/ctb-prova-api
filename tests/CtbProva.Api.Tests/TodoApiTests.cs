@@ -83,6 +83,19 @@ public class TodoApiTests(WebApplicationFactory<Program> factory) : IClassFixtur
     }
 
     [Fact]
+    public async Task Invalid_priority_on_create_does_not_add_todo()
+    {
+        var client = factory.CreateClient();
+        var title = $"non valida {Guid.NewGuid()}";
+
+        var response = await client.PostAsJsonAsync("/api/todos", new { title, priority = "urgent" });
+
+        await AssertPriorityProblem(response);
+        var list = await client.GetFromJsonAsync<List<TodoDto>>("/api/todos");
+        Assert.DoesNotContain(list!, t => t.Title == title);
+    }
+
+    [Fact]
     public async Task Numeric_priority_on_create_is_rejected()
     {
         var response = await factory.CreateClient().PostAsJsonAsync("/api/todos", new { title = "x", priority = 1 });
