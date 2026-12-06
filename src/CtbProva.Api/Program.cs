@@ -10,7 +10,7 @@ app.UseCors();
 string[] priorities = ["low", "medium", "high"];
 IResult InvalidPriority() => Results.ValidationProblem(new Dictionary<string, string[]>
 {
-    ["priority"] = [$"La priorità deve essere uno tra: {string.Join(", ", priorities)}."],
+    ["priority"] = [$"Priority must be one of: {string.Join(", ", priorities)}."],
 });
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
