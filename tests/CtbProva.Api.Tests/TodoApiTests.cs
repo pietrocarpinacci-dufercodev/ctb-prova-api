@@ -68,13 +68,16 @@ public class TodoApiTests(WebApplicationFactory<Program> factory) : IClassFixtur
         Assert.Equal("media", (await response.Content.ReadFromJsonAsync<Todo>())!.Priority);
     }
 
-    [Fact]
-    public async Task Invalid_priority_on_create_is_rejected()
+    [Theory]
+    [InlineData("urgente")]
+    [InlineData("Alta")]
+    [InlineData("")]
+    public async Task Invalid_priority_on_create_is_rejected(string priority)
     {
         var client = factory.CreateClient();
         var title = Guid.NewGuid().ToString();
 
-        var response = await client.PostAsJsonAsync("/api/todos", new { title, priority = "urgente" });
+        var response = await client.PostAsJsonAsync("/api/todos", new { title, priority });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("priority", await response.Content.ReadAsStringAsync());
