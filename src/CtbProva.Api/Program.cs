@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<TodoStore>();
@@ -27,6 +28,20 @@ app.MapPost("/api/todos", (NewTodo input, TodoStore store) =>
 
 app.MapPost("/api/todos/{id:int}/done", (int id, TodoStore store) =>
     store.MarkDone(id) is { } todo ? Results.Ok(todo) : Results.NotFound());
+
+// Reverse by text element so surrogate pairs and combining marks stay intact.
+app.MapGet("/api/reverse/{text}", (string text) =>
+{
+    var elements = new List<string>();
+    var e = StringInfo.GetTextElementEnumerator(text);
+    while (e.MoveNext())
+    {
+        elements.Add(e.GetTextElement());
+    }
+
+    elements.Reverse();
+    return Results.Text(string.Concat(elements));
+});
 
 app.Run();
 
