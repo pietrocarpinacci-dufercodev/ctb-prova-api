@@ -98,6 +98,24 @@ public class TodoApiTests(WebApplicationFactory<Program> factory) : IClassFixtur
         Assert.DoesNotContain(all!, t => t.Title == title);
     }
 
+    // Non-string values fail JSON binding before the endpoint's own validation runs.
+    [Theory]
+    [InlineData("2")]
+    [InlineData("true")]
+    [InlineData("{}")]
+    public async Task Non_string_priority_on_create_is_rejected_without_creating(string priorityJson)
+    {
+        var client = factory.CreateClient();
+        var title = $"non-string-{Guid.NewGuid()}";
+        var json = $"{{\"title\":\"{title}\",\"priority\":{priorityJson}}}";
+
+        var response = await client.PostAsync("/api/todos", new StringContent(json, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var all = await client.GetFromJsonAsync<List<Todo>>("/api/todos", Json);
+        Assert.DoesNotContain(all!, t => t.Title == title);
+    }
+
     [Fact]
     public async Task Priority_can_be_changed_keeping_title_and_state()
     {
