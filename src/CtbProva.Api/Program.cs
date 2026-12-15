@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<TodoStore>();
@@ -8,6 +9,21 @@ var app = builder.Build();
 app.UseCors();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+
+// Reverse by text element, not by char, so surrogate pairs and combining marks stay intact.
+app.MapGet("/api/reverse/{text}", (string text) =>
+{
+    var elements = new List<string>();
+    var enumerator = StringInfo.GetTextElementEnumerator(text);
+    while (enumerator.MoveNext())
+    {
+        elements.Add(enumerator.GetTextElement());
+    }
+
+    elements.Reverse();
+    // Default content type is "text/plain; charset=utf-8".
+    return Results.Text(string.Concat(elements));
+});
 
 app.MapGet("/api/todos", (TodoStore store) => store.All());
 
