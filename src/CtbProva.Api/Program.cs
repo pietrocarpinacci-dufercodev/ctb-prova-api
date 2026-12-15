@@ -63,7 +63,7 @@ public static class Priorities
 
     public static IResult Invalid() => Results.ValidationProblem(new Dictionary<string, string[]>
     {
-        ["priority"] = ["La priorità deve essere bassa, media o alta."],
+        ["priority"] = ["Priority must be one of: bassa, media, alta."],
     });
 }
 
