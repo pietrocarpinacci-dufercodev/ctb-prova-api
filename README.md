@@ -9,10 +9,13 @@ Piccola Web API .NET 10 per la prova end-to-end di claude-teams-bridge. Gestisce
 | Metodo | Percorso | Cosa fa |
 | --- | --- | --- |
 | GET | `/api/health` | stato del servizio |
-| GET | `/api/todos` | elenco delle cose da fare |
+| GET | `/api/todos` | elenco delle cose da fare in ordine di id; con `?priority=bassa\|media\|alta` solo quelle con quella priorità, 400 se il valore non è valido |
 | GET | `/api/todos/{id}` | una cosa da fare, 404 se non esiste |
-| POST | `/api/todos` | crea una cosa da fare (`{ "title": "..." }`), 400 se il titolo è vuoto |
+| POST | `/api/todos` | crea una cosa da fare (`{ "title": "...", "priority": "alta" }`, `priority` facoltativa, di default `media`), 400 se il titolo è vuoto o la priorità non è valida |
 | POST | `/api/todos/{id}/done` | segna una cosa come fatta |
+| PUT | `/api/todos/{id}/priority` | cambia la priorità (`{ "priority": "bassa" }`), 404 se non esiste, 400 se il valore manca o non è valido |
+
+Ogni cosa da fare ha i campi `id`, `title`, `done` e `priority` (`bassa`, `media` o `alta`).
 
 ## Comandi
 
