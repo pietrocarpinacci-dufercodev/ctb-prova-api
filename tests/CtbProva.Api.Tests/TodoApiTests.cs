@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace CtbProva.Api.Tests;
@@ -80,6 +81,8 @@ public class TodoApiTests(WebApplicationFactory<Program> factory) : IClassFixtur
         var response = await client.PostAsJsonAsync("/api/todos", new { title, priority });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
+        Assert.Equal(["priority"], problem!.Errors.Keys);
         var todos = await client.GetFromJsonAsync<List<Todo>>("/api/todos");
         Assert.DoesNotContain(todos!, t => t.Title == title);
     }
