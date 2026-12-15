@@ -49,4 +49,92 @@ public class TodoApiTests(WebApplicationFactory<Program> factory) : IClassFixtur
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Priority_defaults_to_medium_and_can_be_set_on_create()
+    {
+        var client = factory.CreateClient();
+
+        var plain = await (await client.PostAsJsonAsync("/api/todos", new { title = "a" })).Content.ReadFromJsonAsync<Todo>();
+        Assert.Equal("medium", plain!.Priority);
+
+        var created = await client.PostAsJsonAsync("/api/todos", new { title = "b", priority = "high" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal("high", (await created.Content.ReadFromJsonAsync<Todo>())!.Priority);
+    }
+
+    [Theory]
+    [InlineData("High")]
+    [InlineData(" low")]
+    [InlineData("urgent")]
+    public async Task Invalid_priority_on_create_is_rejected(string priority)
+    {
+        var client = factory.CreateClient();
+        var before = (await client.GetFromJsonAsync<List<Todo>>("/api/todos"))!.Count;
+
+        var response = await client.PostAsJsonAsync("/api/todos", new { title = "x", priority });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("\"priority\"", await response.Content.ReadAsStringAsync());
+        Assert.Equal(before, (await client.GetFromJsonAsync<List<Todo>>("/api/todos"))!.Count);
+    }
+
+    [Fact]
+    public async Task Priority_can_be_changed()
+    {
+        var client = factory.CreateClient();
+        var todo = await (await client.PostAsJsonAsync("/api/todos", new { title = "c" })).Content.ReadFromJsonAsync<Todo>();
+
+        var response = await client.PutAsJsonAsync($"/api/todos/{todo!.Id}/priority", new { priority = "low" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("low", (await response.Content.ReadFromJsonAsync<Todo>())!.Priority);
+        Assert.Equal("low", (await client.GetFromJsonAsync<Todo>($"/api/todos/{todo.Id}"))!.Priority);
+    }
+
+    [Fact]
+    public async Task Invalid_priority_change_is_rejected_without_changes()
+    {
+        var client = factory.CreateClient();
+        var todo = await (await client.PostAsJsonAsync("/api/todos", new { title = "d" })).Content.ReadFromJsonAsync<Todo>();
+
+        var invalid = await client.PutAsJsonAsync($"/api/todos/{todo!.Id}/priority", new { priority = "Low" });
+        var missing = await client.PutAsJsonAsync($"/api/todos/{todo.Id}/priority", new { });
+
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Equal("medium", (await client.GetFromJsonAsync<Todo>($"/api/todos/{todo.Id}"))!.Priority);
+    }
+
+    [Fact]
+    public async Task Priority_change_on_unknown_todo_returns_not_found()
+    {
+        var response = await factory.CreateClient().PutAsJsonAsync("/api/todos/9999/priority", new { priority = "low" });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task List_can_be_filtered_by_priority()
+    {
+        var client = factory.CreateClient();
+        var high = await (await client.PostAsJsonAsync("/api/todos", new { title = "e", priority = "high" })).Content.ReadFromJsonAsync<Todo>();
+        var low = await (await client.PostAsJsonAsync("/api/todos", new { title = "f", priority = "low" })).Content.ReadFromJsonAsync<Todo>();
+
+        var filtered = await client.GetFromJsonAsync<List<Todo>>("/api/todos?priority=high");
+        var all = await client.GetFromJsonAsync<List<Todo>>("/api/todos");
+
+        Assert.All(filtered!, t => Assert.Equal("high", t.Priority));
+        Assert.Contains(filtered!, t => t.Id == high!.Id);
+        Assert.Contains(all!, t => t.Id == low!.Id);
+        Assert.Equal(all!.Select(t => t.Id).Order(), all!.Select(t => t.Id));
+    }
+
+    [Fact]
+    public async Task Invalid_priority_filter_is_rejected()
+    {
+        var response = await factory.CreateClient().GetAsync("/api/todos?priority=High");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
