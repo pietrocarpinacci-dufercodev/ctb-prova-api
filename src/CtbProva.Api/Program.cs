@@ -72,7 +72,7 @@ public static class Priorities
     public static bool IsValid(string? priority) => priority is not null && Allowed.Contains(priority);
 
     public static IResult Invalid() =>
-        Results.ValidationProblem(new Dictionary<string, string[]> { ["priority"] = ["La priorità deve essere bassa, media o alta."] });
+        Results.ValidationProblem(new Dictionary<string, string[]> { ["priority"] = ["Priority must be one of: bassa, media, alta."] });
 }
 
 public sealed class TodoStore
